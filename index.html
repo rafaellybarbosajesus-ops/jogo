@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Em busca da cidade perdida</title>
+    
+    <!-- Importação da fonte Bai Jamjuree do Google Fonts conforme a aula -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:ital,wght@0,400;0,600;0,700;1,400&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS para utilitários de layout responsivo e modal -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tone.js para efeitos sonoros suaves sem arquivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Estilos Base inspirados diretamente na identidade visual do projeto Alura */
+        :root {
+            --cor-fundo: #1D4221;
+            --cor-fundo-card: #143017;
+            --cor-botao: #64A712;
+            --cor-botao-hover: #78c418;
+            --cor-botao-secundario: #2a592f;
+            --cor-texto: #FFFFFF;
+            --cor-destaque: #A3E635;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--cor-fundo);
+            background-image: 
+                radial-gradient(circle at 15% 20%, rgba(100, 167, 18, 0.15) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(10, 28, 12, 0.7) 0%, transparent 50%);
+            color: var(--cor-texto);
+            font-family: 'Bai Jamjuree', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1.25rem;
+            overflow-x: hidden;
+        }
+
+        /* Container principal da aventura */
+        main {
+            text-align: center;
+            max-width: 780px;
+            width: 100%;
+            background-color: rgba(18, 44, 21, 0.85);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(100, 167, 18, 0.35);
+            border-radius: 24px;
+            padding: 1.75rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+            position: relative;
+        }
+
+        @media (min-width: 640px) {
+            main {
+                padding: 2.5rem;
+            }
+        }
+
+        /* Controle de visibilidade e animação suave dos passos (.passo e .ativo) */
+        .passo {
+            display: none;
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        .passo.ativo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: revelarPasso 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes revelarPasso {
+            from {
+                opacity: 0;
+                transform: translateY(14px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Moldura da ilustração SVG de cada etapa */
+        .cenario-frame {
+            width: 100%;
+            max-width: 640px;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            border: 2px solid rgba(163, 230, 53, 0.3);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+            background-color: #0e2411;
+            position: relative;
+        }
+
+        .cenario-frame svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Animações sutis nos elementos SVG */
+        @keyframes flutuarBrilho {
+            0%, 100% { transform: translateY(0px); opacity: 0.7; }
+            50% { transform: translateY(-6px); opacity: 1; }
+        }
+
+        @keyframes fluxoAgua {
+            0% { stroke-dashoffset: 40; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        .anim-agua {
+            stroke-dasharray: 12 8;
+            animation: fluxoAgua 1.8s linear infinite;
+        }
+
+        .anim-brilho {
+            animation: flutuarBrilho 3s ease-in-out infinite;
+        }
+
+        /* Tipografia da narrativa */
+        .passo p {
+            font-size: 1.15rem;
+            line-height: 1.65;
+            color: #F3F8F3;
+            margin-bottom: 1.75rem;
+            max-width: 620px;
+            font-weight: 400;
+        }
+
+        @media (min-width: 640px) {
+            .passo p {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* Grupo e Estilo dos Botões de Decisão */
+        .botoes-grupo {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.9rem;
+            width: 100%;
+        }
+
+        button.btn-proximo {
+            background-color: var(--cor-botao);
+            color: var(--cor-texto);
+            font-family: 'Bai Jamjuree', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 600;
+            padding: 0.9rem 1.6rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            box-shadow: 0 4px 0 #3f6e08, 0 8px 16px rgba(0, 0, 0, 0.3);
+            min-width: 210px;
+        }
+
+        button.btn-proximo:hover {
+            background-color: var(--cor-botao-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #3f6e08, 0 12px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        button.btn-proximo:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #3f6e08, 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Variação sutil para botão de desistir/voltar */
+        button.btn-secundario {
+            background-color: var(--cor-botao-secundario);
+            box-shadow: 0 4px 0 #18361b, 0 8px 16px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(163, 230, 53, 0.25);
+        }
+
+        button.btn-secundario:hover {
+            background-color: #356e3b;
+            box-shadow: 0 6px 0 #18361b, 0 12px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Código fonte no modal */
+        pre code {
+            font-family: 'Fira Code', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Barra Superior Discreta com Título da Jornada, Som e Botão de Código-Fonte -->
+    <header class="w-full max-w-[780px] flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#64A712]/20 border border-[#64A712]/50 text-[#A3E635]">
+                <!-- Ícone Bússola -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                </svg>
+            </span>
+            <div>
+                <h1 class="text-sm sm:text-base font-bold tracking-wide text-white leading-tight">Em busca da cidade perdida</h1>
+                <p class="text-xs text-lime-300/80" id="indicador-etapa">Início da Jornada • Passo 0</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Botão Som Ambiente / Cliques -->
+            <button id="btn-som" type="button" title="Ativar ou silenciar efeitos sonoros"
+                class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-[#143017] hover:bg-[#1e4622] text-lime-200 border border-lime-500/30 transition cursor-pointer">
+                <svg id="icone-som-ativo" class="w-4 h-4 text-[#A3E635]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="icone-som-mudo" class="w-4 h-4 text-gray-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+                <span class="hidden sm:inline" id="texto-som">Som: On</span>
+            </button>
+
+            <!-- Botão Discreto para Ver Código-Fonte (HTML, CSS, JS) -->
+            <button id="btn-abrir-codigo" type="button"
+                class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-[#143017] hover:bg-[#1e4622] text-lime-200 border border-lime-500/30 transition cursor-pointer">
+                <svg class="w-4 h-4 text-[#A3E635]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <polyline points="16 18 22 12 16 6"></polyline>
+                    <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+                <span>Ver Código</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Área Principal da Aventura -->
+    <main>
+        <!-- PASSO 0: Início - Floresta Tropical com Cachoeira e a Carta Antiga -->
+        <div class="passo ativo" id="passo-0" data-titulo="Início da Jornada • Passo 0">
+            <div class="cenario-frame" role="img" aria-label="Ilustração de uma cena de floresta tropical com uma cachoeira, árvores verdes em primeiro plano e rochas ao centro.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="ceuFloresta" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#194d33"/>
+                            <stop offset="60%" stop-color="#2e7d47"/>
+                            <stop offset="100%" stop-color="#68b86c"/>
+                        </linearGradient>
+                        <linearGradient id="aguaCachoeira" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#a5f3fc"/>
+                            <stop offset="50%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#0284c7"/>
+                        </linearGradient>
+                        <linearGradient id="lagoFundo" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#064e3b"/>
+                            <stop offset="50%" stop-color="#0e7490"/>
+                            <stop offset="100%" stop-color="#064e3b"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Fundo Mata e Névoa -->
+                    <rect width="800" height="450" fill="url(#ceuFloresta)"/>
+                    <!-- Raios de sol atravessando a copa -->
+                    <polygon points="220,0 380,0 520,450 140,450" fill="#fef08a" opacity="0.1"/>
+                    <polygon points="440,0 580,0 710,450 390,450" fill="#fef08a" opacity="0.08"/>
+                    
+                    <!-- Montanhas / Rochas ao fundo -->
+                    <path d="M120 450 L210 130 L340 110 L490 125 L620 150 L720 450 Z" fill="#1e3a2f"/>
+                    <path d="M250 450 L310 120 L480 120 L540 450 Z" fill="#2d4a3e"/>
+                    
+                    <!-- Cachoeira Central -->
+                    <rect x="345" y="120" width="110" height="250" rx="10" fill="url(#aguaCachoeira)"/>
+                    <!-- Linhas de movimento da água -->
+                    <line x1="365" y1="130" x2="365" y2="360" stroke="#ffffff" stroke-width="3" opacity="0.7" class="anim-agua"/>
+                    <line x1="400" y1="125" x2="400" y2="365" stroke="#e0f2fe" stroke-width="4" opacity="0.85" class="anim-agua"/>
+                    <line x1="435" y1="135" x2="435" y2="360" stroke="#ffffff" stroke-width="3" opacity="0.65" class="anim-agua"/>
+                    
+                    <!-- Lago na base da cachoeira -->
+                    <ellipse cx="400" cy="395" rx="340" ry="65" fill="url(#lagoFundo)"/>
+                    <!-- Espuma da cachoeira -->
+                    <ellipse cx="400" cy="368" rx="85" ry="16" fill="#e0f2fe" opacity="0.85"/>
+                    <ellipse cx="370" cy="374" rx="50" ry="10" fill="#ffffff" opacity="0.7"/>
+                    <ellipse cx="435" cy="372" rx="45" ry="9" fill="#ffffff" opacity="0.7"/>
+
+                    <!-- Rochas laterais -->
+                    <path d="M150 410 Q230 330 335 375 L345 450 L130 450 Z" fill="#334155"/>
+                    <path d="M465 375 Q570 320 670 415 L690 450 L455 450 Z" fill="#1e293b"/>
+
+                    <!-- Vegetação Tropical em Primeiro Plano (Esquerda e Direita) -->
+                    <path d="M0 0 L190 0 Q140 160 175 450 L0 450 Z" fill="#0f2e15"/>
+                    <path d="M800 0 L610 0 Q660 170 625 450 L800 450 Z" fill="#0f2e15"/>
+                    <!-- Folhagens e Samambaias -->
+                    <circle cx="95" cy="110" r="85" fill="#166534"/>
+                    <circle cx="150" cy="210" r="70" fill="#15803d"/>
+                    <circle cx="70" cy="310" r="95" fill="#14532d"/>
+                    <circle cx="705" cy="100" r="90" fill="#166534"/>
+                    <circle cx="655" cy="220" r="75" fill="#15803d"/>
+                    <circle cx="730" cy="330" r="95" fill="#14532d"/>
+                    <!-- Cipós -->
+                    <path d="M140 0 Q165 95 135 190" stroke="#4d7c0f" stroke-width="4" fill="none"/>
+                    <path d="M665 0 Q640 110 675 210" stroke="#4d7c0f" stroke-width="4" fill="none"/>
+                </svg>
+            </div>
+            <p>Um dia desses, dentro de um livro da biblioteca da escola, eu descobri uma carta antiga sobre uma cidade perdida, escondida por riquezas e belezas naturais. Nessa carta, a autora deixa algumas pistas para encontrar essa cidade e eu decidi segui-las!</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="1">Rio de Janeiro</button>
+                <button class="btn-proximo" data-proximo="2">Pernambuco</button>
+            </div>
+        </div>
+
+        <!-- PASSO 1: Rio de Janeiro - Subindo o Pico da Tijuca -->
+        <div class="passo" id="passo-1" data-titulo="Rio de Janeiro • Passo 1">
+            <div class="cenario-frame" role="img" aria-label="Amanhecer no Pico da Tijuca, Rio de Janeiro, com montanhas imponentes e trilhas na mata.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="amanhecerRio" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#1e1b4b"/>
+                            <stop offset="45%" stop-color="#be185d"/>
+                            <stop offset="80%" stop-color="#f97316"/>
+                            <stop offset="100%" stop-color="#fde047"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="800" height="450" fill="url(#amanhecerRio)"/>
+                    <!-- Sol nascente -->
+                    <circle cx="560" cy="240" r="58" fill="#fef08a" opacity="0.9"/>
+                    <circle cx="560" cy="240" r="82" fill="#fde047" opacity="0.25" class="anim-brilho"/>
+                    <!-- Cadeia de Montanhas Cariocas -->
+                    <path d="M0 320 L160 190 L310 290 L470 175 L630 270 L800 210 L800 450 L0 450 Z" fill="#312e81" opacity="0.65"/>
+                    <!-- Pico da Tijuca em destaque -->
+                    <path d="M60 450 L290 115 L520 450 Z" fill="#14361d"/>
+                    <path d="M290 115 L370 245 L320 265 L290 220 L250 260 Z" fill="#475569"/>
+                    <!-- Trilha sinuosa subindo o pico -->
+                    <path d="M220 450 Q275 385 245 335 T290 245" stroke="#d97706" stroke-width="6" stroke-dasharray="10 6" fill="none"/>
+                    <!-- Vegetação da Floresta da Tijuca -->
+                    <path d="M0 350 Q180 280 390 380 T800 330 L800 450 L0 450 Z" fill="#0b2412"/>
+                </svg>
+            </div>
+            <p>Você começa sua jornada no Rio de Janeiro, subindo o Pico da Tijuca ao amanhecer para encontrar a primeira pista.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="3">Procurar a pista no topo do pico</button>
+                <button class="btn-proximo btn-secundario" data-proximo="4">Desistir e voltar para casa</button>
+            </div>
+        </div>
+
+        <!-- PASSO 2: Pernambuco - Ramificação complementar em Olinda / Parque Histórico -->
+        <div class="passo" id="passo-2" data-titulo="Pernambuco • Passo 2">
+            <div class="cenario-frame" role="img" aria-label="Ladeiras históricas de Olinda em Pernambuco com casarios coloniais, palmeiras e o mar ao fundo.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="ceuPernambuco" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0284c7"/>
+                            <stop offset="65%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#bae6fd"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="800" height="450" fill="url(#ceuPernambuco)"/>
+                    <!-- Mar ao fundo -->
+                    <rect x="0" y="250" width="800" height="90" fill="#0369a1"/>
+                    <path d="M0 270 Q200 262 400 270 T800 270" stroke="#7dd3fc" stroke-width="2" fill="none"/>
+                    <!-- Colina verde de Olinda -->
+                    <path d="M0 295 Q360 215 800 320 L800 450 L0 450 Z" fill="#15803d"/>
+                    <!-- Igreja / Mosteiro Histórico -->
+                    <rect x="335" y="150" width="130" height="125" rx="4" fill="#fef3c7"/>
+                    <polygon points="325,150 400,95 475,150" fill="#b45309"/>
+                    <rect x="388" y="65" width="24" height="35" fill="#fef3c7"/>
+                    <line x1="400" y1="45" x2="400" y2="68" stroke="#fef08a" stroke-width="4"/>
+                    <line x1="391" y1="54" x2="409" y2="54" stroke="#fef08a" stroke-width="4"/>
+                    <!-- Casarios coloridos -->
+                    <rect x="170" y="225" width="85" height="75" fill="#fb7185"/>
+                    <polygon points="165,225 212,195 260,225" fill="#9f1239"/>
+                    <rect x="520" y="220" width="95" height="80" fill="#facc15"/>
+                    <polygon points="515,220 567,188 620,220" fill="#a16207"/>
+                    <!-- Coqueiros -->
+                    <path d="M110 350 Q125 240 95 165" stroke="#713f12" stroke-width="8" fill="none"/>
+                    <circle cx="95" cy="165" r="28" fill="#166534"/>
+                    <path d="M685 360 Q670 250 700 175" stroke="#713f12" stroke-width="8" fill="none"/>
+                    <circle cx="700" cy="175" r="28" fill="#166534"/>
+                </svg>
+            </div>
+            <p>Em Pernambuco, você visita o centro histórico de Olinda. Entre mapas antigos na biblioteca do mosteiro, você encontra um pergaminho indicando que a verdadeira entrada da cidade perdida fica no coração da floresta do Amazonas.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="5">Seguir para o Amazonas</button>
+                <button class="btn-proximo btn-secundario" data-proximo="0">Voltar ao início</button>
+            </div>
+        </div>
+
+        <!-- PASSO 3: Topo do Pico da Tijuca - Inscrição Antiga -->
+        <div class="passo" id="passo-3" data-titulo="Topo do Pico da Tijuca • Passo 3">
+            <div class="cenario-frame" role="img" aria-label="Rocha no topo do Pico da Tijuca com uma antiga inscrição esculpida apontando para o Amazonas.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="ceuTopo" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0f172a"/>
+                            <stop offset="55%" stop-color="#1e3a8a"/>
+                            <stop offset="100%" stop-color="#38bdf8"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="800" height="450" fill="url(#ceuTopo)"/>
+                    <!-- Nuvens abaixo do pico -->
+                    <ellipse cx="150" cy="360" rx="180" ry="38" fill="#e2e8f0" opacity="0.35"/>
+                    <ellipse cx="640" cy="350" rx="200" ry="42" fill="#e2e8f0" opacity="0.35"/>
+                    <!-- Grande Rocha com Inscrição Antiga -->
+                    <path d="M180 450 L225 145 Q400 105 575 145 L620 450 Z" fill="#334155"/>
+                    <path d="M245 450 L270 175 Q400 145 530 175 L555 450 Z" fill="#475569"/>
+                    <!-- Símbolos brilhantes gravados na pedra -->
+                    <g stroke="#a3e635" stroke-width="3.5" fill="none" class="anim-brilho">
+                        <circle cx="400" cy="245" r="42"/>
+                        <polygon points="400,212 428,262 372,262"/>
+                        <path d="M335 315 Q400 295 465 315"/>
+                        <path d="M350 340 L450 340"/>
+                        <circle cx="400" cy="245" r="8" fill="#a3e635"/>
+                    </g>
+                </svg>
+            </div>
+            <p>No topo do Pico da Tijuca, você encontra uma antiga inscrição apontando que a próxima pista está localizada no Amazonas.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="5">Seguir para o Amazonas</button>
+            </div>
+        </div>
+
+        <!-- PASSO 4: Final Alternativo - Desistir e voltar para casa -->
+        <div class="passo" id="passo-4" data-titulo="Fim da Jornada • Passo 4">
+            <div class="cenario-frame" role="img" aria-label="Janela de casa ao entardecer com o livro antigo fechado sobre a mesa.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#1e293b"/>
+                    <!-- Janela -->
+                    <rect x="260" y="55" width="280" height="220" rx="12" fill="#0f172a" stroke="#64748b" stroke-width="8"/>
+                    <circle cx="465" cy="115" r="24" fill="#fef08a" opacity="0.8"/>
+                    <line x1="400" y1="55" x2="400" y2="275" stroke="#64748b" stroke-width="6"/>
+                    <line x1="260" y1="165" x2="540" y2="165" stroke="#64748b" stroke-width="6"/>
+                    <!-- Mesa e Livro Fechado -->
+                    <rect x="120" y="330" width="560" height="120" rx="8" fill="#451a03"/>
+                    <rect x="315" y="295" width="170" height="36" rx="4" fill="#166534" stroke="#a3e635" stroke-width="2"/>
+                    <line x1="325" y1="313" x2="475" y2="313" stroke="#fef08a" stroke-width="2"/>
+                </svg>
+            </div>
+            <p>Você decide que a aventura é grande demais e volta para casa, mas sempre se pergunta o que teria encontrado.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="0">Recomeçar aventura</button>
+            </div>
+        </div>
+
+        <!-- PASSO 5: Amazonas - Rio Bifurcado -->
+        <div class="passo" id="passo-5" data-titulo="Amazonas • Passo 5">
+            <div class="cenario-frame" role="img" aria-label="Floresta Amazônica densa vista do alto com um grande rio que se bifurca para a esquerda e para a direita.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Copa densa da Floresta Amazônica -->
+                    <rect width="800" height="450" fill="#064e3b"/>
+                    <!-- Rio principal vindo de baixo e bifurcando -->
+                    <path d="M350 450 Q370 330 400 265 Q280 175 110 95 L215 65 Q350 140 405 215 Q460 140 595 65 L700 95 Q520 175 400 265 Q430 330 450 450 Z" fill="#0284c7"/>
+                    <!-- Correnteza nos dois braços do rio -->
+                    <path d="M400 440 Q395 335 400 250 Q310 170 165 85" stroke="#7dd3fc" stroke-width="4" fill="none" class="anim-agua"/>
+                    <path d="M400 250 Q490 170 635 85" stroke="#7dd3fc" stroke-width="4" fill="none" class="anim-agua"/>
+                    <!-- Árvores da selva ao redor -->
+                    <circle cx="90" cy="240" r="95" fill="#14532d"/>
+                    <circle cx="140" cy="360" r="105" fill="#166534"/>
+                    <circle cx="710" cy="240" r="95" fill="#14532d"/>
+                    <circle cx="660" cy="360" r="105" fill="#166534"/>
+                    <circle cx="400" cy="95" r="85" fill="#15803d"/>
+                </svg>
+            </div>
+            <p>No Amazonas, a busca pela cidade perdida se intensifica. Você se depara com um rio bifurcado.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="7">Seguir pelo rio à esquerda</button>
+                <button class="btn-proximo" data-proximo="6">Seguir pelo rio à direita</button>
+            </div>
+        </div>
+
+        <!-- PASSO 6: Rio à direita - Área Pantanosa -->
+        <div class="passo" id="passo-6" data-titulo="Rio à Direita • Passo 6">
+            <div class="cenario-frame" role="img" aria-label="Área pantanosa tranquila com vitórias-régias, névoa baixa e árvores retorcidas.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="ceuPantano" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#134e4a"/>
+                            <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.35"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="800" height="450" fill="#0f2922"/>
+                    <rect width="800" height="270" fill="url(#ceuPantano)"/>
+                    <!-- Águas calmas do pântano -->
+                    <rect x="0" y="255" width="800" height="195" fill="#115e59"/>
+                    <!-- Vitórias-régias -->
+                    <ellipse cx="230" cy="340" rx="52" ry="16" fill="#4d7c0f" stroke="#a3e635" stroke-width="2"/>
+                    <ellipse cx="520" cy="375" rx="64" ry="18" fill="#4d7c0f" stroke="#a3e635" stroke-width="2"/>
+                    <ellipse cx="380" cy="315" rx="38" ry="11" fill="#65a30d"/>
+                    <!-- Névoa sobre o pântano -->
+                    <ellipse cx="400" cy="260" rx="380" ry="28" fill="#ccfbf1" opacity="0.22"/>
+                    <!-- Árvores do pântano -->
+                    <path d="M120 280 L120 90 M120 150 L75 110 M120 135 L165 95" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+                    <path d="M675 285 L675 80 M675 140 L630 100 M675 160 L720 120" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <p>O rio à direita termina em uma área pantanosa. Apesar de belas vistas, não há sinais da cidade perdida aqui.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="7">Retornar e tentar o outro rio</button>
+            </div>
+        </div>
+
+        <!-- PASSO 7: Rio à esquerda - Cachoeira Escondida e Inscrições -->
+        <div class="passo" id="passo-7" data-titulo="Rio à Esquerda • Passo 7">
+            <div class="cenario-frame" role="img" aria-label="Cachoeira escondida entre paredões cobertos de musgo com inscrições luminosas revelando a passagem secreta.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#072613"/>
+                    <!-- Paredão de rocha e musgo -->
+                    <path d="M80 450 L140 75 L660 75 L720 450 Z" fill="#1e293b"/>
+                    <!-- Cachoeira escondida -->
+                    <rect x="260" y="75" width="120" height="310" fill="#38bdf8"/>
+                    <line x1="295" y1="80" x2="295" y2="380" stroke="#e0f2fe" stroke-width="4" class="anim-agua"/>
+                    <line x1="345" y1="80" x2="345" y2="380" stroke="#ffffff" stroke-width="3" class="anim-agua"/>
+                    <!-- Portal e Inscrições Douradas ao lado da cachoeira -->
+                    <rect x="435" y="165" width="150" height="215" rx="75" fill="#090d16" stroke="#eab308" stroke-width="5"/>
+                    <g stroke="#fde047" stroke-width="3" fill="none" class="anim-brilho">
+                        <circle cx="510" cy="235" r="26"/>
+                        <path d="M475 285 L545 285 M485 310 L535 310 M495 335 L525 335"/>
+                    </g>
+                    <!-- Rio cristalino na base -->
+                    <rect x="0" y="375" width="800" height="75" fill="#0369a1"/>
+                </svg>
+            </div>
+            <p>Retornando e escolhendo o rio à esquerda, você finalmente encontra a cachoeira escondida e as inscrições que levam à cidade perdida.</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="8">Explorar a cidade perdida</button>
+            </div>
+        </div>
+
+        <!-- PASSO 8: Final Triunfante - A Cidade Perdida -->
+        <div class="passo" id="passo-8" data-titulo="Cidade Perdida Descoberta! • Passo 8">
+            <div class="cenario-frame" role="img" aria-label="Grandiosa cidade perdida dourada em meio à floresta amazônica iluminada por raios de sol e cachoeiras.">
+                <svg viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="ceuDourado" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#065f46"/>
+                            <stop offset="50%" stop-color="#059669"/>
+                            <stop offset="100%" stop-color="#fde047"/>
+                        </linearGradient>
+                        <linearGradient id="ouroTemplo" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fef08a"/>
+                            <stop offset="50%" stop-color="#eab308"/>
+                            <stop offset="100%" stop-color="#a16207"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="800" height="450" fill="url(#ceuDourado)"/>
+                    <!-- Raios de sol triunfantes -->
+                    <polygon points="400,40 160,450 640,450" fill="#fef9c3" opacity="0.22"/>
+                    
+                    <!-- Pirâmide / Templo Central Dourado -->
+                    <polygon points="240,390 320,210 480,210 560,390" fill="url(#ouroTemplo)"/>
+                    <polygon points="285,295 335,175 465,175 515,295" fill="url(#ouroTemplo)"/>
+                    <rect x="355" y="125" width="90" height="50" rx="4" fill="#fef08a" stroke="#ca8a04" stroke-width="3"/>
+                    <!-- Escadaria central -->
+                    <polygon points="372,390 385,175 415,175 428,390" fill="#713f12"/>
+                    
+                    <!-- Torres laterais da cidade perdida -->
+                    <rect x="135" y="255" width="75" height="135" fill="url(#ouroTemplo)"/>
+                    <polygon points="125,255 172,205 220,255" fill="#fef08a"/>
+                    <rect x="590" y="255" width="75" height="135" fill="url(#ouroTemplo)"/>
+                    <polygon points="580,255 627,205 675,255" fill="#fef08a"/>
+
+                    <!-- Cachoeiras ornamentais e jardins -->
+                    <rect x="218" y="280" width="18" height="110" fill="#38bdf8" class="anim-agua"/>
+                    <rect x="564" y="280" width="18" height="110" fill="#38bdf8" class="anim-agua"/>
+                    
+                    <!-- Vegetação exuberante em volta -->
+                    <path d="M0 375 Q200 340 400 380 T800 365 L800 450 L0 450 Z" fill="#064e3b"/>
+                    <circle cx="70" cy="360" r="75" fill="#15803d"/>
+                    <circle cx="730" cy="360" r="75" fill="#15803d"/>
+                </svg>
+            </div>
+            <p>Dentro da cidade perdida, você descobre tesouros inimagináveis e uma natureza exuberante intocada. Em vez de revelar sua localização ao mundo, você decide se dedicar a estudar e preservar este lugar mágico para sempre!</p>
+            <div class="botoes-grupo">
+                <button class="btn-proximo" data-proximo="0">Jogar novamente</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rodapé Educativo -->
+    <footer class="mt-4 text-center text-xs text-lime-200/70">
+        Projeto interativo desenvolvido em HTML, CSS e JavaScript • Inspirado na aula da Alura
+    </footer>
+
+    <!-- Modal para Visualização do Código-Fonte (HTML, CSS e JS) -->
+    <div id="modal-codigo" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-6">
+        <div class="bg-[#0f2412] border-2 border-[#64A712]/50 rounded-2xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Cabeçalho do Modal -->
+            <div class="flex items-center justify-between px-5 py-4 border-b border-lime-500/20 bg-[#143017]">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-white">Código-Fonte do Projeto (Para Estudo)</h2>
+                    <p class="text-xs text-lime-300/80">Explore a estrutura HTML, a estilização CSS e a lógica de navegação em JavaScript</p>
+                </div>
+                <button id="btn-fechar-codigo" type="button" class="p-2 rounded-lg text-gray-300 hover:text-white hover:bg-white/10 transition cursor-pointer" aria-label="Fechar janela de código">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Abas HTML / CSS / JS -->
+            <div class="flex items-center justify-between px-5 py-2.5 bg-[#0b1c0e] border-b border-lime-500/20">
+                <div class="flex gap-2">
+                    <button type="button" class="aba-codigo px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#64A712] text-white cursor-pointer transition" data-aba="html">index.html</button>
+                    <button type="button" class="aba-codigo px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#143017] text-lime-200 hover:bg-[#1e4622] cursor-pointer transition" data-aba="css">style.css</button>
+                    <button type="button" class="aba-codigo px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#143017] text-lime-200 hover:bg-[#1e4622] cursor-pointer transition" data-aba="js">script.js</button>
+                </div>
+                <button id="btn-copiar-codigo" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-lime-500/20 hover:bg-lime-500/30 text-lime-200 border border-lime-500/30 cursor-pointer transition">
+                    <span id="texto-copiar">Copiar código</span>
+                </button>
+            </div>
+
+            <!-- Área de Exibição do Código -->
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1 text-left bg-[#09160b]">
+                <pre class="text-xs sm:text-sm text-lime-100 leading-relaxed whitespace-pre-wrap"><code id="conteudo-codigo"></code></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Lógica Principal da Aventura (Conforme ensinada na aula da Alura)
+            const avanca = document.querySelectorAll('.btn-proximo');
+            const indicadorEtapa = document.getElementById('indicador-etapa');
+
+            // Controle de áudio sintetizado com Tone.js
+            let somAtivo = true;
+            let synth = null;
+
+            function tocarSomNavegacao(proximoPasso) {
+                if (!somAtivo || typeof Tone === 'undefined') return;
+                try {
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+                        }).toDestination();
+                        synth.volume.value = -12;
+                    }
+
+                    if (proximoPasso === '8') {
+                        // Acorde triunfante ao encontrar a cidade perdida
+                        synth.triggerAttackRelease(['C4', 'E4', 'G4', 'B4'], '0.5');
+                    } else if (proximoPasso === '4') {
+                        // Nota grave suave ao desistir
+                        synth.triggerAttackRelease(['A3', 'E3'], '0.35');
+                    } else {
+                        // Som leve de página/passo
+                        synth.triggerAttackRelease(['E4', 'G4'], '0.15');
+                    }
+                } catch (e) {
+                    // Ignora bloqueios de áudio se houver
+                }
+            }
+
+            // Evento de clique em todos os botões .btn-proximo
+            avanca.forEach(button => {
+                button.addEventListener('click', function () {
+                    const atual = document.querySelector('.ativo');
+                    const proximoNumero = this.getAttribute('data-proximo');
+                    const proximoPassoId = 'passo-' + proximoNumero;
+                    const proximoElemento = document.getElementById(proximoPassoId);
+
+                    if (atual && proximoElemento) {
+                        atual.classList.remove('ativo');
+                        proximoElemento.classList.add('ativo');
+
+                        // Atualiza indicador no topo
+                        const tituloEtapa = proximoElemento.getAttribute('data-titulo');
+                        if (tituloEtapa && indicadorEtapa) {
+                            indicadorEtapa.textContent = tituloEtapa;
+                        }
+
+                        tocarSomNavegacao(proximoNumero);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                });
+            });
+
+            // Alternar som On/Off
+            const btnSom = document.getElementById('btn-som');
+            const iconeAtivo = document.getElementById('icone-som-ativo');
+            const iconeMudo = document.getElementById('icone-som-mudo');
+            const textoSom = document.getElementById('texto-som');
+
+            btnSom.addEventListener('click', () => {
+                somAtivo = !somAtivo;
+                iconeAtivo.classList.toggle('hidden', !somAtivo);
+                iconeMudo.classList.toggle('hidden', somAtivo);
+                textoSom.textContent = somAtivo ? 'Som: On' : 'Som: Off';
+            });
+
+            // 2. Modal de Código-Fonte Didático (HTML, CSS e JS)
+            const exemplosCodigo = {
+                html: `<!-- Estrutura HTML da Aventura (index.html) -->
+<main>
+    <!-- Cada etapa possui a classe "passo" e um id sequencial -->
+    <div class="passo ativo" id="passo-0">
+        <img src="cenario-passo0.png" alt="Floresta tropical com cachoeira">
+        <p>Um dia desses, dentro de um livro da biblioteca da escola, eu descobri uma carta antiga sobre uma cidade perdida...</p>
+        <button class="btn-proximo" data-proximo="1">Rio de Janeiro</button>
+        <button class="btn-proximo" data-proximo="2">Pernambuco</button>
+    </div>
+
+    <div class="passo" id="passo-1">
+        <p>Você começa sua jornada no Rio de Janeiro, subindo o Pico da Tijuca ao amanhecer para encontrar a primeira pista.</p>
+        <button class="btn-proximo" data-proximo="3">Procurar a pista no topo do pico</button>
+        <button class="btn-proximo" data-proximo="4">Desistir e voltar para casa</button>
+    </div>
+
+    <!-- Demais passos (#passo-2 até #passo-8) seguem a mesma estrutura -->
+</main>`,
+                css: `/* Estilização Visual da Aventura (style.css) */
+body {
+    background-color: #1D4221;
+    color: white;
+    font-family: "Bai Jamjuree", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 700px;
+    margin: 0;
+}
+
+button {
+    background-color: #64A712;
+    color: white;
+    font-family: "Bai Jamjuree", sans-serif;
+}
+
+/* Oculta todos os passos por padrão e exibe apenas quem tem .ativo */
+.passo {
+    display: none;
+}
+
+.passo.ativo {
+    display: block;
+}
+
+main {
+    text-align: center;
+    max-width: 90%;
+}`,
+                js: `// Lógica de Interatividade da Aventura (script.js)
+const avanca = document.querySelectorAll('.btn-proximo');
+
+avanca.forEach(button => {
+    button.addEventListener('click', function() {
+        // 1. Encontra o passo visível no momento
+        const atual = document.querySelector('.ativo');
+        
+        // 2. Monta o ID do próximo passo usando o atributo data-proximo
+        const proximoPasso = 'passo-' + this.getAttribute('data-proximo');
+
+        // 3. Troca a classe 'ativo' entre o passo atual e o próximo
+        atual.classList.remove('ativo');
+        document.getElementById(proximoPasso).classList.add('ativo');
+    });
+});`
+            };
+
+            const modalCodigo = document.getElementById('modal-codigo');
+            const btnAbrirCodigo = document.getElementById('btn-abrir-codigo');
+            const btnFecharCodigo = document.getElementById('btn-fechar-codigo');
+            const abasCodigo = document.querySelectorAll('.aba-codigo');
+            const conteudoCodigo = document.getElementById('conteudo-codigo');
+            const btnCopiarCodigo = document.getElementById('btn-copiar-codigo');
+            const textoCopiar = document.getElementById('texto-copiar');
+
+            let abaAtual = 'html';
+
+            function renderizarAba(aba) {
+                abaAtual = aba;
+                conteudoCodigo.textContent = exemplosCodigo[aba];
+                abasCodigo.forEach(btn => {
+                    const selecionada = btn.getAttribute('data-aba') === aba;
+                    btn.className = selecionada
+                        ? 'aba-codigo px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#64A712] text-white cursor-pointer transition'
+                        : 'aba-codigo px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#143017] text-lime-200 hover:bg-[#1e4622] cursor-pointer transition';
+                });
+            }
+
+            btnAbrirCodigo.addEventListener('click', () => {
+                renderizarAba(abaAtual);
+                modalCodigo.classList.remove('hidden');
+                modalCodigo.classList.add('flex');
+            });
+
+            btnFecharCodigo.addEventListener('click', () => {
+                modalCodigo.classList.add('hidden');
+                modalCodigo.classList.remove('flex');
+            });
+
+            modalCodigo.addEventListener('click', (e) => {
+                if (e.target === modalCodigo) {
+                    modalCodigo.classList.add('hidden');
+                    modalCodigo.classList.remove('flex');
+                }
+            });
+
+            abasCodigo.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    renderizarAba(btn.getAttribute('data-aba'));
+                });
+            });
+
+            // Cópia compatível com iframes usando document.execCommand('copy')
+            btnCopiarCodigo.addEventListener('click', () => {
+                const areaTemp = document.createElement('textarea');
+                areaTemp.value = exemplosCodigo[abaAtual];
+                document.body.appendChild(areaTemp);
+                areaTemp.select();
+                try {
+                    document.execCommand('copy');
+                    textoCopiar.textContent = 'Copiado!';
+                    setTimeout(() => {
+                        textoCopiar.textContent = 'Copiar código';
+                    }, 2000);
+                } catch (err) {
+                    textoCopiar.textContent = 'Erro ao copiar';
+                }
+                document.body.removeChild(areaTemp);
+            });
+        });
+    </script>
+</body>
+</html>
